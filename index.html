@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Promos Tech — Comparateur & Bons Plans</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- En-tête -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row gap-4 justify-between items-center">
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-bold text-indigo-600">🔥 Promos Tech</h1>
+        <span id="count" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
+          Chargement...
+        </span>
+      </div>
+
+      <!-- Barre de recherche -->
+      <div class="w-full sm:w-80 relative">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Rechercher un produit, une marque..."
+          class="w-full pl-4 pr-10 py-2 text-sm bg-slate-100 border border-transparent rounded-lg focus:bg-white focus:border-indigo-500 focus:outline-none transition"
+        >
+        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">🔍</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barre de filtres et de tri -->
+  <section class="max-w-6xl mx-auto px-4 pt-6 pb-2">
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
+      
+      <!-- Filtres Marchands (générés dynamiquement) -->
+      <div id="merchantFilters" class="flex flex-wrap gap-2">
+        <!-- Boutons générés par JS -->
+      </div>
+
+      <!-- Catégorie + Tri -->
+      <div class="flex flex-wrap gap-3 w-full md:w-auto">
+        <select id="categoryFilter" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500">
+          <option value="all">Toutes les catégories</option>
+        </select>
+
+        <select id="sortSelect" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500">
+          <option value="discount">🔥 Meilleures promos</option>
+          <option value="price_asc">💶 Prix croissant</option>
+          <option value="price_desc">💎 Prix décroissant</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grille des offres -->
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Les cartes produits apparaîtront ici -->
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://ustugtupphuyyrftukzi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_WBAe2aRGrojFOMYs1hX_iw_CZ9fVX7N';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allOffers = [];
+    let selectedMerchant = 'all';
+
+    const formatPrice = (cents) => (cents / 100).toLocaleString('fr-FR', {
+      style: 'currency',
+      currency: 'EUR'
+    });
+
+    const getDiscountPercent = (current, ref) => {
+      if (!ref || ref <= current) return 0;
+      return Math.round(((ref - current) / ref) * 100);
+    };
+
+    // 1. Chargement initial depuis Supabase
+    async function loadDeals() {
+      const grid = document.getElementById('grid');
+
+      const { data, error } = await db
+        .from('offers')
+        .select(`
+          id,
+          current_price,
+          shipping_cost,
+          reference_price,
+          url,
+          in_stock,
+          products (
+            title,
+            brand,
+            image_url,
+            categories ( name )
+          ),
+          merchants ( name )
+        `)
+        .eq('in_stock', true);
+
+      if (error) {
+        grid.innerHTML = `<p class="text-red-600 col-span-full">Erreur : ${error.message}</p>`;
+        return;
+      }
+
+      // Enrichit chaque offre avec son pourcentage de réduction
+      allOffers = data.map(offer => ({
+        ...offer,
+        discount: getDiscountPercent(offer.current_price, offer.reference_price),
+        totalPrice: offer.current_price + (offer.shipping_cost || 0),
+        categoryName: offer.products?.categories?.name || 'Autre'
+      }));
+
+      buildFilters();
+      renderDeals();
+    }
+
+    // 2. Génération dynamique des filtres marchands et catégories
+    function buildFilters() {
+      const merchants = [...new Set(allOffers.map(o => o.merchants.name))].sort();
+      const categories = [...new Set(allOffers.map(o => o.categoryName))].sort();
+
+      // Boutons marchands
+      const merchantContainer = document.getElementById('merchantFilters');
+      const buttons = ['all', ...merchants].map(m => {
+        const label = m === 'all' ? 'Tous les marchands' : m;
+        const activeClass = selectedMerchant === m
+          ? 'bg-indigo-600 text-white'
+          : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+        return `<button onclick="setMerchant('${m}')" class="text-xs font-semibold px-3 py-1.5 rounded-full transition ${activeClass}">${label}</button>`;
+      });
+      merchantContainer.innerHTML = buttons.join('');
+
+      // Liste déroulante catégories
+      const catSelect = document.getElementById('categoryFilter');
+      catSelect.innerHTML = '<option value="all">Toutes les catégories</option>' +
+        categories.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function setMerchant(merchant) {
+      selectedMerchant = merchant;
+      buildFilters();
+      renderDeals();
+    }
+
+    // 3. Filtrage, tri et affichage
+    function renderDeals() {
+      const grid = document.getElementById('grid');
+      const count = document.getElementById('count');
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const category = document.getElementById('categoryFilter').value;
+      const sortBy = document.getElementById('sortSelect').value;
+
+      let filtered = allOffers.filter(offer => {
+        const matchMerchant = selectedMerchant === 'all' || offer.merchants.name === selectedMerchant;
+        const matchCategory = category === 'all' || offer.categoryName === category;
+        const matchSearch = !query ||
+          offer.products.title.toLowerCase().includes(query) ||
+          offer.products.brand.toLowerCase().includes(query) ||
+          offer.merchants.name.toLowerCase().includes(query);
+        return matchMerchant && matchCategory && matchSearch;
+      });
+
+      // Tri
+      if (sortBy === 'discount') {
+        filtered.sort((a, b) => b.discount - a.discount || a.totalPrice - b.totalPrice);
+      } else if (sortBy === 'price_asc') {
+        filtered.sort((a, b) => a.totalPrice - b.totalPrice);
+      } else if (sortBy === 'price_desc') {
+        filtered.sort((a, b) => b.totalPrice - a.totalPrice);
+      }
+
+      count.textContent = `${filtered.length} offre${filtered.length > 1 ? 's' : ''}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-slate-500 col-span-full text-center py-12">Aucune offre ne correspond à vos critères.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(offer => `
+        <article class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between relative">
+          <div>
+            <!-- Ligne du haut : Marchand + Badge Promo -->
+            <div class="flex justify-between items-center mb-3 gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                  ${offer.merchants.name}
+                </span>
+                <span class="text-xs text-slate-400">${offer.categoryName}</span>
+              </div>
+              ${offer.discount > 0
+                ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700">-${offer.discount}%</span>`
+                : `<span class="text-xs font-medium text-emerald-600">● En stock</span>`
+              }
+            </div>
+
+            <!-- Image produit (si renseignée dans le CSV) -->
+            ${offer.products.image_url
+              ? `<div class="h-40 mb-4 flex items-center justify-center bg-slate-50 rounded-lg p-2">
+                   <img src="${offer.products.image_url}" alt="${offer.products.title}" class="max-h-full max-w-full object-contain">
+                 </div>`
+              : ''
+            }
+
+            <p class="text-xs text-slate-400 font-medium">${offer.products.brand}</p>
+            <h2 class="text-base font-semibold text-slate-800 mt-1 mb-4 leading-snug">${offer.products.title}</h2>
+          </div>
+
+          <!-- Pied de carte : Prix + Bouton -->
+          <div class="pt-4 border-t border-slate-100 flex items-end justify-between">
+            <div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900">${formatPrice(offer.current_price)}</span>
+                ${offer.discount > 0
+                  ? `<span class="text-sm text-slate-400 line-through">${formatPrice(offer.reference_price)}</span>`
+                  : ''
+                }
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                ${offer.shipping_cost === 0 ? 'Livraison gratuite' : '+ ' + formatPrice(offer.shipping_cost) + ' port'}
+              </p>
+            </div>
+            <a href="${offer.url}" target="_blank" rel="noopener noreferrer"
+               class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition shrink-0">
+              Voir l'offre
+            </a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // Écouteurs d'événements
+    document.getElementById('searchInput').addEventListener('input', renderDeals);
+    document.getElementById('categoryFilter').addEventListener('change', renderDeals);
+    document.getElementById('sortSelect').addEventListener('change', renderDeals);
+
+    loadDeals();
+  </script>
+</body>
+</html>
