@@ -3,18 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Promos Tech — Comparateur & Bons Plans</title>
+  <title>PromosTech — Comparateur de prix & Bons plans High-Tech</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
 
   <!-- En-tête -->
-  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-20">
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row gap-4 justify-between items-center">
-      <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-bold text-indigo-400">🔥 Promos Tech</h1>
-        <span id="count" class="text-xs font-medium bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700">
+
+      <!-- Nouveau Logo SVG + Compteur -->
+      <div class="flex items-center gap-3.5">
+        <a href="#" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/20">
+            <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center group-hover:bg-slate-900 transition">
+              <!-- Icône courbe de baisse de prix -->
+              <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 17 13.5 8.5 8.5 13.5 2 7"></polyline>
+                <polyline points="16 17 22 17 22 11"></polyline>
+              </svg>
+            </div>
+          </div>
+          <div class="leading-none">
+            <span class="text-xl font-extrabold tracking-tight text-white">Promos<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Tech</span></span>
+            <span class="block text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">Comparateur High-Tech</span>
+          </div>
+        </a>
+
+        <span id="count" class="text-xs font-medium bg-slate-800/80 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700/80">
           Chargement...
         </span>
       </div>
@@ -25,9 +43,12 @@
           type="text"
           id="searchInput"
           placeholder="Rechercher un produit, une marque..."
-          class="w-full pl-4 pr-10 py-2 text-sm bg-slate-800 text-slate-100 placeholder-slate-400 border border-slate-700 rounded-lg focus:bg-slate-900 focus:border-indigo-500 focus:outline-none transition"
+          class="w-full pl-4 pr-10 py-2 text-sm bg-slate-800/90 text-slate-100 placeholder-slate-400 border border-slate-700 rounded-lg focus:bg-slate-900 focus:border-indigo-500 focus:outline-none transition"
         >
-        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">🔍</span>
+        <svg class="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
       </div>
     </div>
   </header>
@@ -35,20 +56,17 @@
   <!-- Barre de filtres et de tri -->
   <section class="max-w-6xl w-full mx-auto px-4 pt-6 pb-2">
     <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
-      
-      <!-- Filtres Marchands -->
       <div id="merchantFilters" class="flex flex-wrap gap-2"></div>
 
-      <!-- Catégorie + Tri -->
       <div class="flex flex-wrap gap-3 w-full md:w-auto">
         <select id="categoryFilter" class="text-sm bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500">
           <option value="all">Toutes les catégories</option>
         </select>
 
         <select id="sortSelect" class="text-sm bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500">
-          <option value="discount">🔥 Meilleures promos</option>
-          <option value="price_asc">💶 Prix croissant</option>
-          <option value="price_desc">💎 Prix décroissant</option>
+          <option value="discount">Meilleures remises</option>
+          <option value="price_asc">Prix croissant</option>
+          <option value="price_desc">Prix décroissant</option>
         </select>
       </div>
     </div>
@@ -59,12 +77,19 @@
     <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </main>
 
-  <!-- Pied de page & Transparence Affiliation -->
+  <!-- Pied de page & Liens légaux -->
   <footer class="bg-slate-900 border-t border-slate-800 mt-16">
-    <div class="max-w-6xl mx-auto px-4 py-8 text-center text-xs text-slate-400 space-y-2">
-      <p class="font-medium text-slate-200">© 2026 Promos Tech — Comparateur de prix et bons plans high-tech</p>
-      <p>
-        Promos Tech participe à plusieurs programmes d'affiliation (dont Awin, Effinity et le Programme Partenaires d'Amazon EU).
+    <div class="max-w-6xl mx-auto px-4 py-8 text-center text-xs text-slate-400 space-y-3">
+      <div class="flex flex-wrap justify-center items-center gap-4 text-slate-300 font-medium">
+        <button onclick="openLegalModal('mentions')" class="hover:text-indigo-400 transition">Mentions légales</button>
+        <span class="text-slate-700">•</span>
+        <button onclick="openLegalModal('privacy')" class="hover:text-indigo-400 transition">Politique de confidentialité</button>
+        <span class="text-slate-700">•</span>
+        <button onclick="openLegalModal('contact')" class="hover:text-indigo-400 transition">Contact</button>
+      </div>
+      <p class="font-medium text-slate-200">© 2026 PromosTech — Comparateur de prix et bons plans high-tech</p>
+      <p class="max-w-3xl mx-auto leading-relaxed">
+        PromosTech participe à plusieurs programmes d'affiliation (dont Awin, Effinity et le Programme Partenaires d'Amazon EU).
         En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.
         Certains liens vers les marchands peuvent générer une commission sans aucun surcoût pour vous.
       </p>
@@ -74,13 +99,65 @@
     </div>
   </footer>
 
+  <!-- Modale Historique des prix -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4" onclick="if(event.target === this) closeModal('historyModal')">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-start gap-4 mb-4">
+        <div>
+          <p id="historyBrand" class="text-xs uppercase tracking-wider text-indigo-400 font-semibold"></p>
+          <h3 id="historyTitle" class="text-lg font-bold text-white mt-0.5"></h3>
+        </div>
+        <button onclick="closeModal('historyModal')" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition" aria-label="Fermer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Indicateurs clés -->
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-3">
+          <p class="text-[11px] text-slate-400">Meilleur prix actuel</p>
+          <p id="statCurrent" class="text-lg font-bold text-white mt-0.5">—</p>
+        </div>
+        <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-3">
+          <p class="text-[11px] text-slate-400">Plus bas relevé</p>
+          <p id="statLowest" class="text-lg font-bold text-emerald-400 mt-0.5">—</p>
+        </div>
+        <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-3">
+          <p class="text-[11px] text-slate-400">Prix de référence</p>
+          <p id="statRef" class="text-lg font-bold text-slate-300 mt-0.5">—</p>
+        </div>
+      </div>
+
+      <!-- Zone graphique -->
+      <div class="relative h-64 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+        <canvas id="priceChartCanvas"></canvas>
+      </div>
+      <p id="historyNote" class="text-xs text-slate-400 mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- Modale Mentions légales / Confidentialité / Contact -->
+  <div id="legalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4" onclick="if(event.target === this) closeModal('legalModal')">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="flex justify-between items-center p-6 border-b border-slate-800">
+        <h3 id="legalModalTitle" class="text-lg font-bold text-white">Mentions légales</h3>
+        <button onclick="closeModal('legalModal')" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition" aria-label="Fermer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="legalModalBody" class="p-6 overflow-y-auto text-sm text-slate-300 space-y-4 leading-relaxed"></div>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = 'https://ustugtupphuyyrftukzi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_WBAe2aRGrojFOMYs1hX_iw_CZ9fVX7N';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let allOffers = [];
+    let currentGroupedProducts = [];
     let selectedMerchant = 'all';
+    let priceChart = null;
 
     const formatPrice = (cents) => (cents / 100).toLocaleString('fr-FR', {
       style: 'currency',
@@ -165,7 +242,6 @@
       const category = document.getElementById('categoryFilter').value;
       const sortBy = document.getElementById('sortSelect').value;
 
-      // 1. Filtrer les offres individuelles
       const filteredOffers = allOffers.filter(offer => {
         const matchMerchant = selectedMerchant === 'all' || offer.merchants.name === selectedMerchant;
         const matchCategory = category === 'all' || offer.categoryName === category;
@@ -176,7 +252,6 @@
         return matchMerchant && matchCategory && matchSearch;
       });
 
-      // 2. Regrouper les offres par produit (via products.id)
       const groupedMap = new Map();
       for (const offer of filteredOffers) {
         const prodId = offer.products.id;
@@ -190,7 +265,6 @@
         groupedMap.get(prodId).offers.push(offer);
       }
 
-      // 3. Pour chaque produit, trier ses offres du moins cher au plus cher (port inclus)
       const groupedProducts = Array.from(groupedMap.values()).map(group => {
         group.offers.sort((a, b) => a.totalPrice - b.totalPrice);
         const best = group.offers[0];
@@ -202,7 +276,6 @@
         };
       });
 
-      // 4. Trier les produits entre eux
       if (sortBy === 'discount') {
         groupedProducts.sort((a, b) => b.bestDiscount - a.bestDiscount || a.bestTotalPrice - b.bestTotalPrice);
       } else if (sortBy === 'price_asc') {
@@ -211,6 +284,7 @@
         groupedProducts.sort((a, b) => b.bestTotalPrice - a.bestTotalPrice);
       }
 
+      currentGroupedProducts = groupedProducts;
       count.textContent = `${groupedProducts.length} produit${groupedProducts.length > 1 ? 's' : ''} (${filteredOffers.length} offre${filteredOffers.length > 1 ? 's' : ''})`;
 
       if (groupedProducts.length === 0) {
@@ -218,19 +292,27 @@
         return;
       }
 
-      // 5. Rendu des cartes produits
       grid.innerHTML = groupedProducts.map(({ product, categoryName, offers, bestOffer }) => `
         <article class="bg-slate-900 rounded-xl border border-slate-800 hover:border-slate-700 hover:shadow-lg hover:shadow-indigo-950/30 transition p-5 flex flex-col justify-between">
           <div>
-            <!-- Ligne du haut : Catégorie + Badge Promo -->
+            <!-- Ligne du haut : Catégorie + Bouton Historique + Badge Promo -->
             <div class="flex justify-between items-center mb-3 gap-2">
               <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
                 ${categoryName}
               </span>
-              ${bestOffer.discount > 0
-                ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/20">-${bestOffer.discount}%</span>`
-                : `<span class="text-xs font-medium text-emerald-400">● En stock</span>`
-              }
+              <div class="flex items-center gap-2">
+                <button onclick="openHistoryModal('${product.id}')" title="Voir l'historique des prix"
+                  class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-cyan-300 border border-slate-700 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path>
+                  </svg>
+                  Historique
+                </button>
+                ${bestOffer.discount > 0
+                  ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/20">-${bestOffer.discount}%</span>`
+                  : `<span class="text-xs font-medium text-emerald-400">● En stock</span>`
+                }
+              </div>
             </div>
 
             <!-- Image produit -->
@@ -247,7 +329,6 @@
 
           <!-- Bloc Prix & Comparaison marchands -->
           <div class="pt-4 border-t border-slate-800">
-            <!-- Meilleure offre mise en avant -->
             <div class="flex items-end justify-between mb-3">
               <div>
                 <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold mb-0.5">
@@ -270,7 +351,6 @@
               </a>
             </div>
 
-            <!-- Autres marchands (affiché uniquement si > 1 offre) -->
             ${offers.length > 1 ? `
               <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-2">
                 <p class="text-[11px] text-slate-400 font-medium">Comparer ${offers.length} marchands :</p>
@@ -292,6 +372,200 @@
         </article>
       `).join('');
     }
+
+    // --- MODALE HISTORIQUE DES PRIX ---
+    async function openHistoryModal(productId) {
+      const group = currentGroupedProducts.find(g => String(g.product.id) === String(productId));
+      if (!group) return;
+
+      document.getElementById('historyBrand').textContent = group.product.brand;
+      document.getElementById('historyTitle').textContent = group.product.title;
+      document.getElementById('statCurrent').textContent = formatPrice(group.bestOffer.current_price);
+      document.getElementById('statRef').textContent = group.bestOffer.reference_price
+        ? formatPrice(group.bestOffer.reference_price)
+        : '—';
+      document.getElementById('statLowest').textContent = 'Chargement...';
+      document.getElementById('historyNote').textContent = 'Récupération des relevés...';
+
+      openModal('historyModal');
+
+      const offerIds = group.offers.map(o => o.id);
+      const { data: history, error } = await db
+        .from('price_history')
+        .select('offer_id, price, recorded_at')
+        .in('offer_id', offerIds)
+        .order('recorded_at', { ascending: true });
+
+      const colors = ['#6366f1', '#22d3ee', '#10b981', '#f59e0b', '#f43f5e'];
+      let lowestCents = group.bestOffer.current_price;
+      let labels = [];
+      let datasets = [];
+
+      if (!error && history && history.length > 0) {
+        const allPrices = history.map(h => h.price);
+        lowestCents = Math.min(lowestCents, ...allPrices);
+
+        const dateSet = [...new Set(history.map(h =>
+          new Date(h.recorded_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+        ))];
+        labels = dateSet;
+
+        datasets = group.offers.map((offer, idx) => {
+          const offerRows = history.filter(h => h.offer_id === offer.id);
+          const dataPoints = labels.map(dateLabel => {
+            const match = offerRows.filter(r =>
+              new Date(r.recorded_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) === dateLabel
+            );
+            return match.length ? (match[match.length - 1].price / 100) : null;
+          });
+          return {
+            label: offer.merchants.name,
+            data: dataPoints,
+            borderColor: colors[idx % colors.length],
+            backgroundColor: colors[idx % colors.length] + '22',
+            borderWidth: 2.5,
+            tension: 0.3,
+            spanGaps: true,
+            pointRadius: 4
+          };
+        });
+
+        document.getElementById('historyNote').textContent =
+          history.length <= group.offers.length
+            ? "Suivi automatique actif : la courbe s'affinera au fil des variations de prix."
+            : `${history.length} relevés enregistrés automatiquement.`;
+      } else {
+        // Repli propre si un seul relevé ou historique non encore peuplé
+        labels = ['Prix conseillé', "Aujourd'hui"];
+        datasets = [{
+          label: group.bestOffer.merchants.name,
+          data: [
+            (group.bestOffer.reference_price || group.bestOffer.current_price) / 100,
+            group.bestOffer.current_price / 100
+          ],
+          borderColor: '#22d3ee',
+          backgroundColor: '#22d3ee22',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 5
+        }];
+        document.getElementById('historyNote').textContent =
+          "Suivi automatique activé : l'historique détaillé apparaîtra dès les prochaines variations de prix.";
+      }
+
+      document.getElementById('statLowest').textContent = formatPrice(lowestCents);
+
+      if (priceChart) priceChart.destroy();
+      const ctx = document.getElementById('priceChartCanvas').getContext('2d');
+      priceChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label} : ${c.parsed.y.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: {
+              ticks: {
+                color: '#94a3b8',
+                callback: (val) => val + ' €'
+              },
+              grid: { color: '#1e293b' }
+            }
+          }
+        }
+      });
+    }
+
+    // --- MODALE MENTIONS LÉGALES / CONFIDENTIALITÉ / CONTACT ---
+    const legalContents = {
+      mentions: {
+        title: 'Mentions légales',
+        html: `
+          <div>
+            <h4 class="text-white font-semibold mb-1">1. Éditeur du site</h4>
+            <p>Le site <strong>PromosTech</strong> est édité à titre personnel par <strong>Pierre-Vincent Bourguignon</strong>.<br>
+            Contact : <span class="text-indigo-400">contact@promostech.fr</span> <em>(à remplacer par ton adresse e-mail)</em>.</p>
+          </div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">2. Hébergement</h4>
+            <p>Le site est hébergé par <strong>GitHub, Inc.</strong> (GitHub Pages), 88 Colin P Kelly Jr St, San Francisco, CA 94107, États-Unis.</p>
+          </div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">3. Affiliation & Transparence</h4>
+            <p>PromosTech est un comparateur de prix indépendant. Le site participe à des programmes d'affiliation (dont le Programme Partenaires d'Amazon EU, Awin et Effinity). Les liens redirigeant vers les boutiques partenaires peuvent générer une commission permettant de financer le fonctionnement du site, sans aucun surcoût pour l'utilisateur.</p>
+          </div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">4. Exactitude des prix</h4>
+            <p>Les tarifs, remises et disponibilités sont relevés automatiquement et affichés à titre indicatif. PromosTech ne vend aucun produit directement : seul le prix indiqué sur le site du marchand partenaire au moment de la commande fait foi.</p>
+          </div>
+        `
+      },
+      privacy: {
+        title: 'Politique de confidentialité (RGPD)',
+        html: `
+          <div>
+            <h4 class="text-white font-semibold mb-1">1. Collecte de données personnelles</h4>
+            <p>PromosTech ne nécessite aucune création de compte et <strong>ne collecte ni ne stocke aucune donnée personnelle</strong> de ses visiteurs.</p>
+          </div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">2. Cookies et liens partenaires</h4>
+            <p>PromosTech ne dépose aucun cookie publicitaire ou de suivi sur votre navigateur. Lorsque vous cliquez sur un lien « Voir l'offre », vous êtes redirigé vers le site d'un marchand tiers qui peut déposer ses propres cookies (notamment pour le suivi d'affiliation) conformément à sa propre politique de confidentialité.</p>
+          </div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">3. Vos droits</h4>
+            <p>Conformément au RGPD, vous pouvez nous contacter à tout moment pour toute question relative à la confidentialité via la rubrique Contact.</p>
+          </div>
+        `
+      },
+      contact: {
+        title: 'Contact',
+        html: `
+          <p>Une question, une erreur de prix à signaler ou une demande de partenariat marchand ?</p>
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-center">
+            <p class="text-xs text-slate-400 mb-1">Adresse e-mail de contact</p>
+            <p class="text-base font-semibold text-indigo-400">contact@promostech.fr</p>
+          </div>
+          <p class="text-xs text-slate-400">PromosTech étant un comparateur indépendant, pour tout suivi de commande, livraison ou SAV, merci de contacter directement le service client du marchand auprès duquel vous avez effectué votre achat.</p>
+        `
+      }
+    };
+
+    function openLegalModal(type) {
+      const content = legalContents[type];
+      if (!content) return;
+      document.getElementById('legalModalTitle').textContent = content.title;
+      document.getElementById('legalModalBody').innerHTML = content.html;
+      openModal('legalModal');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal('historyModal');
+        closeModal('legalModal');
+      }
+    });
 
     document.getElementById('searchInput').addEventListener('input', renderDeals);
     document.getElementById('categoryFilter').addEventListener('change', renderDeals);
